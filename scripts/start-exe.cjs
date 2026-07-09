@@ -4,7 +4,7 @@
 // and no additional runtime files on disk.
 //
 // Resource resolution:
-//   - In dev (`node scripts/start-exe.mjs`) it reads from `../dist`.
+//   - In dev (`node scripts/start-exe.cjs`) it reads from `../dist`.
 //   - In a SEA build (esbuild bundles everything into `sea-entry.cjs`)
 //     `process.isSea === true` and the bundle includes an
 //     `embedded-dist.cjs` module produced by `scripts/build-sea.mjs`.
@@ -21,14 +21,10 @@ const crypto = require('node:crypto')
 // scripts/build-sea.mjs) and is `null` when this file is executed
 // directly during development.
 
-let createLocalApiServer
-if (process.isSea) {
-  // SEA bundle path: esbuild inlines `../server/localApiServer.mjs` into
-  // sea-entry.cjs so the require resolves to the bundled copy.
-  createLocalApiServer = require('../server/localApiServer.mjs').createLocalApiServer
-} else {
-  createLocalApiServer = require('../server/localApiServer.mjs').createLocalApiServer
-}
+// esbuild inlines `../server/localApiServer.mjs` into sea-entry.cjs under
+// SEA, and dev runs use the on-disk copy. Either way `require` resolves
+// to the local API factory.
+const { createLocalApiServer } = require('../server/localApiServer.mjs')
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',

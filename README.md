@@ -180,14 +180,18 @@ npm test
 
 ## 设计文档
 
-`docs/superpowers/` 下保留：
+`docs/` 下保留：
 
-- `specs/2026-07-09-npm-registry-search-install-design.md`
-- `plans/2026-07-09-npm-registry-search-install.md`
-- `specs/2026-07-09-independent-service-pages-design.md`
-- `plans/2026-07-09-independent-service-pages.md`
+- [`docs/PROJECT.md`](docs/PROJECT.md)：从灵感 → 需求 → 设计 → 实现 → 部署的完整记录
+- [`docs/CI.md`](docs/CI.md)：CI/CD（GitHub Actions + Gitee Go）操作手册
+- `docs/superpowers/`：阶段性设计与计划
+  - `specs/2026-07-09-npm-registry-search-install-design.md`
+  - `plans/2026-07-09-npm-registry-search-install.md`
+  - `specs/2026-07-09-independent-service-pages-design.md`
+  - `plans/2026-07-09-independent-service-pages.md`
+- `docs/mockups/npm-service-manager-wireframe.html`：UI 原型
 
-按时间倒序对应“安装/搜索功能”和“独立页面拆分”两次设计迭代。
+按时间倒序对应"安装/搜索功能"和"独立页面拆分"两次设计迭代。
 
 ## 常见问题
 
