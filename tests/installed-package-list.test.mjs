@@ -19,15 +19,16 @@ test('frontend api client exposes npm package list endpoint', async () => {
 })
 
 test('InstalledPackageList renders package cards from props', async () => {
-  const source = await readProjectFile('src/components/service/InstalledPackageList.vue')
+  const listSource = await readProjectFile('src/components/service/InstalledPackageList.vue')
+  const cardSource = await readProjectFile('src/components/service/PackageCard.vue')
 
-  assert.match(source, /<script setup lang="ts">/)
-  assert.match(source, /defineProps<\{\s*packages: InstalledNpmPackage\[\]/)
-  assert.match(source, /v-for="group in groupedPackages"/)
-  assert.match(source, /v-for="pkg in group\.packages"/)
-  assert.match(source, /pkg\.name/)
-  assert.match(source, /pkg\.version/)
-  assert.match(source, /已安装服务\/包/)
+  assert.match(listSource, /<script setup lang="ts">/)
+  assert.match(listSource, /defineProps<\{\s*packages: InstalledNpmPackage\[\]/)
+  assert.match(listSource, /v-for="group in groupedPackages"/)
+  assert.match(listSource, /<PackageCard/)
+  assert.match(cardSource, /\{\{ pkg\.name \}\}/)
+  assert.match(cardSource, /v\{\{ pkg\.version \}\}/)
+  assert.match(listSource, /已安装服务\/包/)
 })
 
 test('installed packages page loads packages and renders InstalledPackageList', async () => {

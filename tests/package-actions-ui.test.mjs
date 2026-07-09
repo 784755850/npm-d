@@ -15,14 +15,14 @@ test('frontend api client exposes package start stop and uninstall calls', async
 
   assert.match(source, /export interface PackageProcessResult/)
   assert.match(source, /startInstalledPackage\(/)
-  assert.match(source, /fetchJson<PackageProcessResult>\('\/api\/npm\/packages\/start'/)
+  assert.match(source, /sendJson<PackageProcessResult>\('\/api\/npm\/packages\/start'/)
   assert.match(source, /stopInstalledPackage\(/)
-  assert.match(source, /fetchJson<PackageProcessResult>\('\/api\/npm\/packages\/stop'/)
+  assert.match(source, /sendJson<PackageProcessResult>\('\/api\/npm\/packages\/stop'/)
   assert.match(source, /uninstallInstalledPackage\(/)
-  assert.match(source, /fetchJson<PackageProcessResult>\('\/api\/npm\/packages\/uninstall'/)
+  assert.match(source, /sendJson<PackageProcessResult>\('\/api\/npm\/packages\/uninstall'/)
 })
 
-test('InstalledPackageList renders start stop and uninstall controls for each package', async () => {
+test('InstalledPackageList delegates card rendering to PackageCard', async () => {
   const source = await readProjectFile('src/components/service/InstalledPackageList.vue')
 
   assert.match(source, /defineEmits<\{/)
@@ -31,42 +31,36 @@ test('InstalledPackageList renders start stop and uninstall controls for each pa
   assert.match(source, /uninstall: \[pkg: InstalledNpmPackage\]/)
   assert.match(source, /ignore: \[pkg: InstalledNpmPackage\]/)
   assert.match(source, /restore: \[pkg: InstalledNpmPackage\]/)
-  assert.match(source, /pkg\.bin\.length > 0/)
-  assert.match(source, /@click="emit\('start', pkg\)"/)
-  assert.match(source, /@click="emit\('stop', pkg\)"/)
-  assert.match(source, /@click="emit\('uninstall', pkg\)"/)
-  assert.match(source, /@click="isIgnoredPackage\(pkg\) \? emit\('restore', pkg\) : emit\('ignore', pkg\)"/)
-  assert.match(source, /启动/)
-  assert.match(source, /停止/)
-  assert.match(source, /卸载/)
-  assert.match(source, /恢复显示/)
-  assert.match(source, /不显示/)
+  assert.match(source, /import PackageCard from '\.\/PackageCard\.vue'/)
+  assert.match(source, /<PackageCard/)
+  assert.match(source, /:pkg="pkg"/)
+  assert.match(source, /@start="emit\('start', \$event\)"/)
+  assert.match(source, /@stop="emit\('stop', \$event\)"/)
+  assert.match(source, /@uninstall="emit\('uninstall', \$event\)"/)
 })
 
-test('InstalledPackageList presents packages as compact icon apps with one-click actions', async () => {
-  const source = await readProjectFile('src/components/service/InstalledPackageList.vue')
+test('PackageCard renders start stop and uninstall controls for each package', async () => {
+  const source = await readProjectFile('src/components/service/PackageCard.vue')
 
-  assert.match(source, /function packageIconName\(pkg: InstalledNpmPackage\)/)
+  assert.match(source, /function iconName\(pkg: InstalledNpmPackage\)/)
   assert.match(source, /pkg\.name\.split\('\/'\)\.at\(-1\)/)
   assert.match(source, /\.replace\(\/\^\(npm-\)\//)
-  assert.match(source, /class="package-icon-grid"/)
   assert.match(source, /class="package-icon-card"/)
   assert.match(source, /class="app-glyph"/)
-  assert.match(source, /\{\{ packageIconName\(pkg\) \}\}/)
+  assert.match(source, /\{\{ iconName\(pkg\) \}\}/)
   assert.match(source, /class="package-status-badge"/)
   assert.match(source, /class="package-quick-actions"/)
   assert.match(source, /:aria-label="`启动/)
   assert.match(source, /:aria-label="`停止/)
   assert.match(source, /:aria-label="`卸载/)
-  assert.match(source, /:aria-label="isIgnoredPackage\(pkg\) \? `恢复显示/)
   assert.match(source, /一键启动/)
   assert.match(source, /一键关闭/)
   assert.match(source, /一键卸载/)
   assert.match(source, /查看详情/)
 })
 
-test('InstalledPackageList keeps detailed package information behind the details control', async () => {
-  const source = await readProjectFile('src/components/service/InstalledPackageList.vue')
+test('PackageCard keeps detailed package information behind the details control', async () => {
+  const source = await readProjectFile('src/components/service/PackageCard.vue')
 
   assert.doesNotMatch(source, /class="package-meta"/)
   assert.match(source, /<details class="package-details">/)
@@ -97,7 +91,7 @@ test('InstalledPackageList supports search filters and collapsible grouped secti
   assert.match(source, /placeholder="搜索包名"/)
   assert.match(source, /v-for="filter in filters"/)
   assert.match(source, /v-for="group in groupedPackages"/)
-  assert.match(source, /@click="toggleGroup\(group.id\)"/)
+  assert.match(source, /@click="toggleGroup\(group\.id\)"/)
   assert.match(source, /运行中/)
   assert.match(source, /可启动/)
   assert.match(source, /普通包/)
@@ -126,8 +120,25 @@ test('InstalledPackageList treats hidden applications as a mutually exclusive ca
   assert.match(source, /id: 'hidden'/)
   assert.match(source, /title: '隐藏应用'/)
   assert.match(componentSource, /restore: \[pkg: InstalledNpmPackage\]/)
-  assert.match(componentSource, /@click="isIgnoredPackage\(pkg\) \? emit\('restore', pkg\) : emit\('ignore', pkg\)"/)
-  assert.match(componentSource, /恢复显示/)
+  assert.match(componentSource, /@ignore="emit\('ignore', \$event\)"/)
+  assert.match(componentSource, /@restore="emit\('restore', \$event\)"/)
+})
+
+test('PackageCard exposes ignored state and allows restoring hidden packages', async () => {
+  const source = await readProjectFile('src/components/service/PackageCard.vue')
+
+  assert.match(source, /const props = defineProps<\{[\s\S]*?ignored: boolean/)
+  assert.match(source, /const emit = defineEmits<\{/)
+  assert.match(source, /ignore: \[pkg: InstalledNpmPackage\]/)
+  assert.match(source, /restore: \[pkg: InstalledNpmPackage\]/)
+  assert.match(source, /function statusLabel\(pkg: InstalledNpmPackage\)/)
+  assert.match(source, /return '已忽略'/)
+  assert.match(source, /statusLabel\(pkg\)/)
+  assert.match(source, /:disabled="busy"/)
+  assert.match(source, /emit\('restore', props\.pkg\)/)
+  assert.match(source, /emit\('ignore', props\.pkg\)/)
+  assert.match(source, /恢复显示/)
+  assert.match(source, /不显示/)
 })
 
 test('InstalledPackageList paginates filtered packages before grouping', async () => {
@@ -198,20 +209,4 @@ test('InstalledPackagesPage treats ignored packages as a list visibility state',
   assert.match(source, /:ignored-package-names="ignoredPackageNames"/)
   assert.match(source, /@ignore="ignorePackage"/)
   assert.match(source, /@restore="restoreIgnoredPackage\(\$event\.name\)"/)
-})
-
-test('InstalledPackageList shows ignored state and allows restoring hidden packages', async () => {
-  const source = await readProjectFile('src/components/service/InstalledPackageList.vue')
-
-  assert.match(source, /ignoredPackageNames\?: string\[\]/)
-  assert.match(source, /const ignoredPackageSet = computed\(\(\) => new Set\(props\.ignoredPackageNames \?\? \[\]\)\)/)
-  assert.match(source, /function isIgnoredPackage\(pkg: InstalledNpmPackage\)/)
-  assert.match(source, /ignoredPackageSet\.value\.has\(pkg\.name\)/)
-  assert.match(source, /function packageStatusLabel\(pkg: InstalledNpmPackage\)/)
-  assert.match(source, /return '已忽略'/)
-  assert.match(source, /packageStatusLabel\(pkg\)/)
-  assert.match(source, /:disabled="busyPackageName === pkg\.name"/)
-  assert.match(source, /isIgnoredPackage\(pkg\) \? emit\('restore', pkg\) : emit\('ignore', pkg\)/)
-  assert.match(source, /恢复显示/)
-  assert.match(source, /不显示/)
 })

@@ -120,6 +120,23 @@ async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>
 }
 
+type HttpBody = unknown
+
+function jsonInit(method: 'POST' | 'PUT' | 'DELETE', body?: HttpBody): RequestInit {
+  const init: RequestInit = { method }
+
+  if (body !== undefined) {
+    init.headers = { 'Content-Type': 'application/json' }
+    init.body = JSON.stringify(body)
+  }
+
+  return init
+}
+
+function sendJson<T>(path: string, method: 'POST' | 'PUT' | 'DELETE', body?: HttpBody): Promise<T> {
+  return fetchJson<T>(path, jsonInit(method, body))
+}
+
 export function getNpmStatus() {
   return fetchJson<LocalNpmStatus>('/api/npm/status')
 }
@@ -133,11 +150,7 @@ export function getNpmRegistry() {
 }
 
 export function updateNpmRegistry(payload: NpmRegistryResponse) {
-  return fetchJson<NpmRegistryResponse>('/api/npm/registry', {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  })
+  return sendJson<NpmRegistryResponse>('/api/npm/registry', 'PUT', payload)
 }
 
 export function searchNpmPackages(query: string, registry: string) {
@@ -147,35 +160,19 @@ export function searchNpmPackages(query: string, registry: string) {
 }
 
 export function installNpmPackage(payload: InstallNpmPackagePayload) {
-  return fetchJson<NpmPackageInstallResult>('/api/npm/packages/install', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  })
+  return sendJson<NpmPackageInstallResult>('/api/npm/packages/install', 'POST', payload)
 }
 
 export function startInstalledPackage(payload: StartInstalledPackagePayload) {
-  return fetchJson<PackageProcessResult>('/api/npm/packages/start', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  })
+  return sendJson<PackageProcessResult>('/api/npm/packages/start', 'POST', payload)
 }
 
 export function stopInstalledPackage(payload: PackageNamePayload) {
-  return fetchJson<PackageProcessResult>('/api/npm/packages/stop', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  })
+  return sendJson<PackageProcessResult>('/api/npm/packages/stop', 'POST', payload)
 }
 
 export function uninstallInstalledPackage(payload: UninstallInstalledPackagePayload) {
-  return fetchJson<PackageProcessResult>('/api/npm/packages/uninstall', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  })
+  return sendJson<PackageProcessResult>('/api/npm/packages/uninstall', 'POST', payload)
 }
 
 export function getLocalSettings() {
@@ -183,25 +180,15 @@ export function getLocalSettings() {
 }
 
 export function updateLocalSettings(payload: UpdateLocalSettingsPayload) {
-  return fetchJson<LocalSettings>('/api/settings', {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  })
+  return sendJson<LocalSettings>('/api/settings', 'PUT', payload)
 }
 
 export function addIgnoredPackage(payload: IgnoredPackagePayload) {
-  return fetchJson<LocalSettings>('/api/settings/ignored-packages', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  })
+  return sendJson<LocalSettings>('/api/settings/ignored-packages', 'POST', payload)
 }
 
 export function removeIgnoredPackage(name: string) {
-  return fetchJson<LocalSettings>(`/api/settings/ignored-packages/${encodeURIComponent(name)}`, {
-    method: 'DELETE',
-  })
+  return sendJson<LocalSettings>(`/api/settings/ignored-packages/${encodeURIComponent(name)}`, 'DELETE')
 }
 
 export function getServiceMonitorStatus() {
@@ -209,13 +196,13 @@ export function getServiceMonitorStatus() {
 }
 
 export function startServiceMonitor() {
-  return fetchJson<LocalServiceStatus>('/api/service/start', { method: 'POST' })
+  return sendJson<LocalServiceStatus>('/api/service/start', 'POST')
 }
 
 export function stopServiceMonitor() {
-  return fetchJson<LocalServiceStatus>('/api/service/stop', { method: 'POST' })
+  return sendJson<LocalServiceStatus>('/api/service/stop', 'POST')
 }
 
 export function refreshServiceMonitor() {
-  return fetchJson<LocalServiceStatus>('/api/service/refresh', { method: 'POST' })
+  return sendJson<LocalServiceStatus>('/api/service/refresh', 'POST')
 }

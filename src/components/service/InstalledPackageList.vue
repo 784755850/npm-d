@@ -2,6 +2,7 @@
 import { computed, shallowRef, watch } from 'vue'
 import type { InstalledNpmPackage } from '@/services/localApi'
 import { buildPackageListModel, type PackageFilter } from './packageListModel'
+import PackageCard from './PackageCard.vue'
 
 const props = defineProps<{
   packages: InstalledNpmPackage[]
@@ -82,26 +83,8 @@ function isIgnoredPackage(pkg: InstalledNpmPackage) {
   return ignoredPackageSet.value.has(pkg.name)
 }
 
-function packageIconName(pkg: InstalledNpmPackage) {
-  const shortName = pkg.name.split('/').at(-1) ?? pkg.name
-  return shortName
-    .replace(/^(npm-)/, '')
-    .split('-')
-    .filter(Boolean)
-    .slice(0, 2)
-    .join(' ')
-}
-
-function packageStatusLabel(pkg: InstalledNpmPackage) {
-  if (isIgnoredPackage(pkg)) {
-    return '已忽略'
-  }
-
-  if (isRunningPackage(pkg)) {
-    return '运行中'
-  }
-
-  return pkg.bin.length > 0 ? '可启动' : '普通包'
+function isCardBusy(pkg: InstalledNpmPackage) {
+  return props.busyPackageName === pkg.name
 }
 
 watch([searchKeyword, activeFilter], () => {
@@ -162,66 +145,19 @@ watch(totalPages, (nextTotalPages) => {
         </button>
 
         <div v-if="!collapsedGroups.has(group.id)" class="package-icon-grid">
-          <article v-for="pkg in group.packages" :key="pkg.name" class="package-icon-card">
-            <div class="app-glyph" aria-hidden="true">{{ packageIconName(pkg) }}</div>
-            <h4>{{ pkg.name }}</h4>
-            <span class="package-status-badge">{{ packageStatusLabel(pkg) }}</span>
-
-            <div class="package-quick-actions" aria-label="包快捷操作">
-              <button
-                class="quick-action primary"
-                type="button"
-                :aria-label="`启动 ${pkg.name}`"
-                :disabled="pkg.bin.length === 0 || isRunningPackage(pkg) || busyPackageName === pkg.name"
-                @click="emit('start', pkg)"
-              >
-                一键启动
-              </button>
-              <button
-                class="quick-action"
-                type="button"
-                :aria-label="`停止 ${pkg.name}`"
-                :disabled="!isRunningPackage(pkg) || busyPackageName === pkg.name"
-                @click="emit('stop', pkg)"
-              >
-                一键关闭
-              </button>
-              <button
-                class="quick-action danger"
-                type="button"
-                :aria-label="`卸载 ${pkg.name}`"
-                :disabled="busyPackageName === pkg.name"
-                @click="emit('uninstall', pkg)"
-              >
-                一键卸载
-              </button>
-              <button
-                class="quick-action muted"
-                type="button"
-                :aria-label="isIgnoredPackage(pkg) ? `恢复显示 ${pkg.name}` : `隐藏 ${pkg.name}`"
-                :disabled="busyPackageName === pkg.name"
-                @click="isIgnoredPackage(pkg) ? emit('restore', pkg) : emit('ignore', pkg)"
-              >
-                {{ isIgnoredPackage(pkg) ? '恢复显示' : '不显示' }}
-              </button>
-            </div>
-
-            <details class="package-details">
-              <summary>查看详情</summary>
-              <dl class="detail-grid">
-                <dt>版本</dt>
-                <dd>v{{ pkg.version }}</dd>
-                <dt>状态</dt>
-                <dd>{{ pkg.status === 'installed' ? '已安装' : '检测异常' }}</dd>
-                <dt>范围</dt>
-                <dd>{{ pkg.scope }}</dd>
-                <dt>命令入口</dt>
-                <dd>{{ pkg.bin.length > 0 ? pkg.bin.map((bin) => bin.name).join(', ') : '不可启动' }}</dd>
-                <dt>安装目录</dt>
-                <dd>{{ pkg.installPath }}</dd>
-              </dl>
-            </details>
-          </article>
+          <PackageCard
+            v-for="pkg in group.packages"
+            :key="pkg.name"
+            :pkg="pkg"
+            :busy="isCardBusy(pkg)"
+            :running="isRunningPackage(pkg)"
+            :ignored="isIgnoredPackage(pkg)"
+            @start="emit('start', $event)"
+            @stop="emit('stop', $event)"
+            @uninstall="emit('uninstall', $event)"
+            @ignore="emit('ignore', $event)"
+            @restore="emit('restore', $event)"
+          />
         </div>
       </section>
     </div>
@@ -424,135 +360,5 @@ watch(totalPages, (nextTotalPages) => {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
-}
-
-.package-icon-card {
-  display: grid;
-  gap: 10px;
-  align-content: start;
-  min-width: 0;
-  padding: 12px;
-  border: 1px solid #e7f1ef;
-  border-radius: 20px;
-  background: linear-gradient(180deg, #fbfffe 0%, #f7fcfb 100%);
-  box-shadow: 0 14px 28px rgba(35, 88, 78, 0.06);
-}
-
-.app-glyph {
-  display: grid;
-  width: 48px;
-  height: 48px;
-  place-items: center;
-  justify-self: center;
-  border-radius: 18px;
-  background:
-    radial-gradient(circle at 28% 22%, rgba(255, 255, 255, 0.78), transparent 28%),
-    linear-gradient(135deg, #173832 0%, #109383 100%);
-  color: #ffffff;
-  padding: 6px;
-  box-sizing: border-box;
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: -0.04em;
-  line-height: 1.05;
-  overflow: hidden;
-  text-align: center;
-  text-transform: lowercase;
-  box-shadow: 0 12px 24px rgba(16, 147, 131, 0.22);
-}
-
-.package-icon-card h4 {
-  margin: 0;
-  color: #173832;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: center;
-  font-size: 13px;
-  letter-spacing: -0.03em;
-}
-
-.package-status-badge {
-  justify-self: center;
-  padding: 5px 9px;
-  border-radius: 999px;
-  background: #edf5f3;
-  color: #5c746f;
-  font-size: 11px;
-  font-weight: 900;
-}
-
-.package-quick-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
-}
-
-.quick-action {
-  min-height: 34px;
-  border: 0;
-  border-radius: 12px;
-  padding: 8px 6px;
-  background: #edf5f3;
-  color: #173832;
-  font-size: 11px;
-  font-weight: 900;
-  cursor: pointer;
-}
-
-.quick-action.primary {
-  background: #173832;
-  color: #ffffff;
-}
-
-.quick-action.danger {
-  background: #fff0ec;
-  color: #b85037;
-}
-
-.quick-action.muted {
-  background: #f4f1ec;
-  color: #7b6d57;
-}
-
-.quick-action:disabled {
-  opacity: 0.48;
-  cursor: not-allowed;
-}
-
-.package-details {
-  min-width: 0;
-  border-radius: 14px;
-  background: #ffffff;
-  color: #78908b;
-  font-size: 11px;
-}
-
-.package-details summary {
-  padding: 8px 10px;
-  cursor: pointer;
-  font-weight: 800;
-  text-align: center;
-}
-
-.detail-grid {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 7px 9px;
-  margin: 0;
-  padding: 0 10px 10px;
-}
-
-.detail-grid dt {
-  color: #78908b;
-  font-weight: 800;
-}
-
-.detail-grid dd {
-  min-width: 0;
-  margin: 0;
-  color: #173832;
-  overflow-wrap: anywhere;
-  line-height: 1.45;
 }
 </style>

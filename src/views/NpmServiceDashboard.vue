@@ -119,42 +119,39 @@ async function loadInitialState() {
   }
 }
 
+function applyMonitorResult(result: LocalServiceStatus, checkpoint: string, extras: Record<string, unknown> = {}) {
+  monitorStatus.value = result
+  npmStatus.value = result.environment ?? npmStatus.value
+  logDashboardRenderCheckpoint(checkpoint, {
+    monitorStatus: result.status,
+    ...extras,
+  })
+}
+
 async function startService() {
   logDashboardRenderCheckpoint('action-start-service')
-  monitorStatus.value = await startServiceMonitor()
-  npmStatus.value = monitorStatus.value.environment ?? npmStatus.value
-  logDashboardRenderCheckpoint('action-start-service-success', {
-    monitorStatus: monitorStatus.value.status,
-    pid: monitorStatus.value.pid,
-  })
+  const result = await startServiceMonitor()
+  applyMonitorResult(result, 'action-start-service-success', { pid: result.pid })
 }
 
 async function stopService() {
   logDashboardRenderCheckpoint('action-stop-service')
-  monitorStatus.value = await stopServiceMonitor()
-  logDashboardRenderCheckpoint('action-stop-service-success', {
-    monitorStatus: monitorStatus.value.status,
-  })
+  const result = await stopServiceMonitor()
+  applyMonitorResult(result, 'action-stop-service-success')
 }
 
 async function restartService() {
   logDashboardRenderCheckpoint('action-restart-service')
   await stopServiceMonitor()
-  monitorStatus.value = await startServiceMonitor()
-  npmStatus.value = monitorStatus.value.environment ?? npmStatus.value
-  logDashboardRenderCheckpoint('action-restart-service-success', {
-    monitorStatus: monitorStatus.value.status,
-    pid: monitorStatus.value.pid,
-  })
+  const result = await startServiceMonitor()
+  applyMonitorResult(result, 'action-restart-service-success', { pid: result.pid })
 }
 
 async function refreshService() {
   logDashboardRenderCheckpoint('action-refresh-service')
-  monitorStatus.value = await refreshServiceMonitor()
-  npmStatus.value = monitorStatus.value.environment ?? npmStatus.value
-  logDashboardRenderCheckpoint('action-refresh-service-success', {
-    monitorStatus: monitorStatus.value.status,
-    packageCount: monitorStatus.value.environment?.packageCount ?? npmStatus.value?.packageCount ?? null,
+  const result = await refreshServiceMonitor()
+  applyMonitorResult(result, 'action-refresh-service-success', {
+    packageCount: result.environment?.packageCount ?? npmStatus.value?.packageCount ?? null,
   })
 }
 

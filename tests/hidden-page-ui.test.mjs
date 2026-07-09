@@ -19,13 +19,12 @@ test('frontend api client exposes local settings endpoints', async () => {
   assert.match(source, /getLocalSettings\(\)/)
   assert.match(source, /fetchJson<LocalSettings>\('\/api\/settings'\)/)
   assert.match(source, /updateLocalSettings\(payload: UpdateLocalSettingsPayload\)/)
-  assert.match(source, /fetchJson<LocalSettings>\('\/api\/settings',\s*\{/)
-  assert.match(source, /method:\s*'PUT'/)
+  assert.match(source, /sendJson<LocalSettings>\('\/api\/settings',\s*'PUT'/)
   assert.match(source, /addIgnoredPackage\(payload: IgnoredPackagePayload\)/)
-  assert.match(source, /fetchJson<LocalSettings>\('\/api\/settings\/ignored-packages'/)
+  assert.match(source, /sendJson<LocalSettings>\('\/api\/settings\/ignored-packages',\s*'POST'/)
   assert.match(source, /removeIgnoredPackage\(name: string\)/)
   assert.match(source, /encodeURIComponent\(name\)/)
-  assert.match(source, /method:\s*'DELETE'/)
+  assert.match(source, /sendJson<LocalSettings>\(`\/api\/settings\/ignored-packages\/\$\{encodeURIComponent\(name\)\}`,\s*'DELETE'/)
 })
 
 test('InstalledPackagesPage owns hidden packages inside the unified packages module', async () => {
@@ -69,6 +68,8 @@ test('App and quick launch no longer expose a separate hidden packages page', as
   assert.doesNotMatch(appSource, /currentPage\.value = 'hidden'/)
   assert.doesNotMatch(appSource, /@open-hidden-packages=/)
   assert.doesNotMatch(appSource, /<HiddenPackagesPage/)
+  assert.doesNotMatch(appSource, /currentPage === 'hidden'/)
+  assert.match(appSource, /@open-packages=/)
 
   assert.doesNotMatch(quickLaunchSource, /openHiddenPackages: \[\]/)
   assert.doesNotMatch(quickLaunchSource, /@click="emit\('openHiddenPackages'\)"/)

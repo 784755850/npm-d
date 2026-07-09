@@ -50,14 +50,15 @@ test('unified packages page uses shared page headers', async () => {
 
 test('settings-related package module uses shared card with compact icon app layout', async () => {
   const list = await readProjectFile('src/components/service/InstalledPackageList.vue')
+  const card = await readProjectFile('src/components/service/PackageCard.vue')
 
   assert.match(list, /class="package-section app-card"/)
   assert.match(list, /class="section-head app-section-head"/)
   assert.match(list, /class="count-pill app-pill"/)
   assert.match(list, /class="package-icon-grid"/)
-  assert.match(list, /class="package-icon-card"/)
-  assert.match(list, /class="package-quick-actions"/)
-  assert.match(list, /class="quick-action danger"/)
+  assert.match(card, /class="package-icon-card"/)
+  assert.match(card, /class="package-quick-actions"/)
+  assert.match(card, /class="quick-action danger"/)
 })
 
 test('quick launch keeps the same card and header alignment as settings-related pages', async () => {

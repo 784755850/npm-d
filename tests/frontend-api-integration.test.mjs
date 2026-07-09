@@ -22,7 +22,7 @@ test('frontend api client calls npm status and service monitor endpoints', async
   const source = await readProjectFile('src/services/localApi.ts')
 
   assert.match(source, /fetchJson<.*>\('\/api\/npm\/status'\)/)
-  assert.match(source, /fetchJson<.*>\('\/api\/service\/start',\s*\{\s*method:\s*'POST'\s*\}\)/)
+  assert.match(source, /sendJson<.*>\('\/api\/service\/start',\s*'POST'\)/)
   assert.match(source, /fetchJson<.*>\('\/api\/service\/status'\)/)
 })
 
@@ -36,11 +36,11 @@ test('frontend api client exposes npm registry search and install endpoints', as
   assert.match(source, /export function getNpmRegistry\(\)/)
   assert.match(source, /fetchJson<NpmRegistryResponse>\('\/api\/npm\/registry'\)/)
   assert.match(source, /export function updateNpmRegistry\(payload: NpmRegistryResponse\)/)
-  assert.match(source, /fetchJson<NpmRegistryResponse>\('\/api\/npm\/registry',\s*\{/)
+  assert.match(source, /sendJson<NpmRegistryResponse>\('\/api\/npm\/registry',\s*'PUT'/)
   assert.match(source, /export function searchNpmPackages\(/)
   assert.match(source, /fetchJson<NpmPackageSearchResponse>\(`\/api\/npm\/packages\/search\?/)
   assert.match(source, /export function installNpmPackage\(payload: InstallNpmPackagePayload\)/)
-  assert.match(source, /fetchJson<NpmPackageInstallResult>\('\/api\/npm\/packages\/install'/)
+  assert.match(source, /sendJson<NpmPackageInstallResult>\('\/api\/npm\/packages\/install',\s*'POST'/)
 })
 
 test('dashboard loads local api status and starts monitor through component events', async () => {
