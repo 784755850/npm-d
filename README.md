@@ -105,7 +105,7 @@ git tag v1.0.0
 git push origin v1.0.0   # 或 git push gitee v1.0.0
 ```
 
-GitHub Actions 也支持在 Actions 页面手动 `Run workflow`。每次发布都会产出：
+GitHub Actions 也支持在 Actions 页面手动 `Run workflow`。Gitee Go 详细操作步骤、制品下载、手动 Release 发布流程见 [docs/CI.md](docs/CI.md)。每次发布都会产出：
 
 ```
 npm-service-manager-win-x64.exe        # 单文件 EXE
