@@ -1,34 +1,10 @@
 import { runCommand as defaultRunCommand } from './commandRunner.mjs'
 import path from 'node:path'
 import { readFile } from 'node:fs/promises'
+import { parseBinEntries, readBinFromPackageJson } from './packageBin.mjs'
 
 function trimOutput(result) {
   return result.stdout.trim()
-}
-
-function parseBinEntries(bin) {
-  if (!bin) {
-    return []
-  }
-
-  if (typeof bin === 'string') {
-    return [{ name: null, path: bin }]
-  }
-
-  return Object.entries(bin).map(([name, binPath]) => ({
-    name,
-    path: binPath,
-  }))
-}
-
-async function readBinFromPackageJson(readPackageJson, installPath) {
-  try {
-    const rawPackageJson = await readPackageJson(path.join(installPath, 'package.json'))
-    const parsed = JSON.parse(rawPackageJson)
-    return parseBinEntries(parsed.bin)
-  } catch {
-    return []
-  }
 }
 
 async function parsePackages(rawJson, globalRoot, readPackageJson) {
@@ -40,7 +16,7 @@ async function parsePackages(rawJson, globalRoot, readPackageJson) {
         const binEntries = parseBinEntries(details?.bin)
         const bin = binEntries.length > 0
           ? binEntries
-          : await readBinFromPackageJson(readPackageJson, installPath)
+          : await readBinFromPackageJson(installPath, readPackageJson)
 
         return {
           name,
@@ -49,8 +25,8 @@ async function parsePackages(rawJson, globalRoot, readPackageJson) {
           installPath,
           status: 'installed',
           bin: bin.map((entry) => ({
-          name: entry.name ?? name,
-          path: entry.path,
+            name: entry.name ?? name,
+            path: entry.path,
           })),
         }
       }))

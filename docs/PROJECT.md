@@ -137,6 +137,7 @@ interface LocalSettings {
 │   ├── build-sea.mjs           SEA 单文件 EXE 构建
 │   ├── dev-all.mjs             开发编排器（同时启 API + Vite）
 │   ├── devProcesses.mjs        开发进程定义
+│   ├── processSupervisor.mjs   通用子进程监管器
 │   ├── start-exe.cjs           SEA EXE 入口
 │   ├── start-local-api.mjs     本地 API 入口
 │   └── start-production.mjs    生产环境启动（API + preview）

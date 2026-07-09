@@ -1,37 +1,10 @@
-import { spawn } from 'node:child_process'
-import { createDevProcessDefinitions } from './devProcesses.mjs'
+// Local dev orchestrator: starts the local API on 4174 and the Vite dev
+// server on 5173, forwarding SIGINT/SIGTERM so both processes shut down
+// cleanly when the developer presses Ctrl+C.
 
-function start({ name, command, args }) {
-  const child = spawn(command, args, {
-    stdio: 'inherit',
-    env: process.env,
-  })
+import { supervise } from './processSupervisor.mjs'
 
-  child.on('exit', (code, signal) => {
-    if (signal) {
-      return
-    }
-
-    if (code && code !== 0) {
-      console.error(`${name} exited with code ${code}`)
-      shutdown(code)
-    }
-  })
-
-  return child
-}
-
-const children = createDevProcessDefinitions().map(start)
-
-function shutdown(code = 0) {
-  for (const child of children) {
-    if (!child.killed) {
-      child.kill()
-    }
-  }
-
-  process.exit(code)
-}
-
-process.on('SIGINT', () => shutdown(0))
-process.on('SIGTERM', () => shutdown(0))
+supervise([
+  { name: 'local-api', command: 'node', args: ['scripts/start-local-api.mjs'] },
+  { name: 'vite', command: 'node', args: ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', '5173', '--strictPort'] },
+])

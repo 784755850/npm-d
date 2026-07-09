@@ -1,39 +1,15 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { SettingsStoreError } from './errors.mjs'
+import { ensurePackageName, ensureArrayOfPackageNames } from './validators.mjs'
 
 const serverDir = path.dirname(fileURLToPath(import.meta.url))
 const defaultSettingsPath = path.join(serverDir, 'data', 'settings.json')
 
-class SettingsStoreError extends Error {
-  constructor(message, statusCode = 400) {
-    super(message)
-    this.name = 'SettingsStoreError'
-    this.statusCode = statusCode
-  }
-}
-
-function ensurePackageName(name) {
-  if (typeof name !== 'string' || !/^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/i.test(name)) {
-    throw new SettingsStoreError('Invalid npm package name')
-  }
-}
-
-function normalizeIgnoredPackages(packages = []) {
-  if (!Array.isArray(packages)) {
-    throw new SettingsStoreError('ignoredPackages must be an array')
-  }
-
-  for (const packageName of packages) {
-    ensurePackageName(packageName)
-  }
-
-  return Array.from(new Set(packages)).sort((left, right) => left.localeCompare(right))
-}
-
 function normalizeSettings(rawSettings, now) {
   return {
-    ignoredPackages: normalizeIgnoredPackages(rawSettings?.ignoredPackages ?? []),
+    ignoredPackages: ensureArrayOfPackageNames(rawSettings?.ignoredPackages ?? [], SettingsStoreError),
     hideIgnoredPackages: rawSettings?.hideIgnoredPackages ?? true,
     updatedAt: rawSettings?.updatedAt ?? now().toISOString(),
   }
@@ -87,7 +63,7 @@ export function createSettingsStore(options = {}) {
 
     async addIgnoredPackage(payload = {}) {
       const name = payload.name
-      ensurePackageName(name)
+      ensurePackageName(name, SettingsStoreError)
       const current = await readSettings()
       const next = normalizeSettings({
         ...current,
@@ -99,7 +75,7 @@ export function createSettingsStore(options = {}) {
     },
 
     async removeIgnoredPackage(name) {
-      ensurePackageName(name)
+      ensurePackageName(name, SettingsStoreError)
       const current = await readSettings()
       const next = normalizeSettings({
         ...current,
