@@ -19,32 +19,35 @@ jobs:
           - os: macos-latest
             label: macos-x64
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: 检出代码
+        uses: GITEE_CHECKOUT_CODE: {}
+
+      - name: 安装 Node.js 22
+        uses: node-setup: {}
         with:
           node-version: '22'
           registry-url: 'https://registry.npmmirror.com'
-      - name: Cache npm
-        uses: actions/cache@v4
-        with:
-          path: ~/.npm
-          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-node-
-      - name: Install dependencies
+
+      - name: 安装依赖
         run: npm ci
-      - name: Type check
+
+      - name: 类型检查
         run: npm run typecheck
-      - name: Tests
+
+      - name: 单元测试
         run: npm test
-      - name: Build dist
+
+      - name: 构建 dist
         run: npm run build
-      - name: Build platform EXE
+
+      - name: 构建 SEA
         run: npm run package:exe
-      - name: Package zip
+
+      - name: 打包 zip
         run: npm run package
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+
+      - name: 上传制品
+        uses: upload_artifact: {}
         with:
           name: npm-service-manager-${{ matrix.label }}
           path: |
@@ -53,15 +56,16 @@ jobs:
           if-no-files-found: error
 
   publish:
-    name: Publish release
+    name: 汇总制品
     needs: build
     if: startsWith(gitee.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
-      - name: Download artifacts
-        uses: actions/download-artifact@v4
+      - name: 下载所有制品
+        uses: download_artifact: {}
         with:
           path: artifacts
-      - name: Create release (manual)
+      - name: 汇总完成
         run: |
-          echo "Upload artifacts from artifacts/ to a Gitee release named ${GITEE_REF#refs/tags/}"
+          echo "请前往 https://gitee.com/${{ gitee.repository }}/releases/tag/${{ gitee.ref_name }}"
+          echo "手动上传 artifacts/ 下的 .exe 和 .zip 到该 Release"
