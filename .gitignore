@@ -1,0 +1,15 @@
+node_modules
+dist
+.superpowers
+.DS_Store
+*.local
+server/data/settings.json
+dev-all.out.log
+dev-all.err.log
+pkg.log
+pkg-stdout.log
+release
+release/sea-build/sea.blob
+release/npm-service-manager-*.exe
+release/exe-manifest.json
+release/sea-build.log
