@@ -22,6 +22,7 @@ import {
 } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { hostPlatformId, platformExeExtension, archiveBaseName } from './build-helpers.mjs'
 
 const root = resolve(fileURLToPath(import.meta.url), '..', '..')
 const releaseDir = join(root, 'release')
@@ -172,9 +173,8 @@ async function buildForHost() {
   const configPath = writeSeaConfig(entryPath, blobPath)
   await runNode(['--experimental-sea-config', configPath])
 
-  const hostExt = process.platform === 'win32' ? '.exe' : ''
   const platformId = hostPlatformId()
-  const exeName = `npm-service-manager-${platformId}${hostExt}`
+  const exeName = `${archiveBaseName(platformId)}${platformExeExtension(platformId)}`
   const exePath = join(releaseDir, exeName)
 
   cpSync(process.execPath, exePath)

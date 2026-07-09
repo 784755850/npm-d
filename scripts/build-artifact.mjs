@@ -8,6 +8,13 @@ import { chmodSync, cpSync, existsSync } from 'node:fs'
 import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import {
+  PLATFORM_IDS,
+  buildLauncherBody,
+  buildLauncherFilename,
+  archiveBaseName,
+  isWindowsPlatform,
+} from './build-helpers.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const releaseDir = join(root, 'release')
@@ -17,82 +24,22 @@ const releaseDir = join(root, 'release')
 //   - os:  NPM `os` value (linux/darwin/win32)
 //   - cpu: NPM `cpu` value (x64/arm64)
 //   - label: human readable label used in PLATFORM.txt and manifest
-//   - launcher: filename dropped into staging root (start.cmd or start.sh)
-//   - launcherBody: content of that launcher
 //   - platformNotes: short paragraph printed in PLATFORM.txt
-const PLATFORMS = [
-  {
-    id: 'win-x64',
-    os: 'win32',
-    cpu: 'x64',
-    label: 'Windows (x64)',
-    launcher: 'start.cmd',
-    launcherBody:
-      '@ECHO OFF\r\n' +
-      'REM Start the packaged npm-service-manager on Windows.\r\n' +
-      'IF NOT EXIST node_modules (\r\n' +
-      '  echo Installing production dependencies...\r\n' +
-      '  CALL npm.cmd install --omit=dev\r\n' +
-      ')\r\n' +
-      'CALL npm.cmd run start\r\n',
-    platformNotes:
-      'Windows x64 build. Launch with `start.cmd`. Requires Node.js 18+ on PATH.',
-  },
-  {
-    id: 'linux-x64',
-    os: 'linux',
-    cpu: 'x64',
-    label: 'Linux (x64)',
-    launcher: 'start.sh',
-    launcherBody:
-      '#!/usr/bin/env bash\n' +
-      'set -euo pipefail\n' +
-      'cd "$(dirname "$0")"\n' +
-      'if [ ! -d node_modules ]; then\n' +
-      '  echo "Installing production dependencies..."\n' +
-      '  npm install --omit=dev\n' +
-      'fi\n' +
-      'exec npm run start\n',
-    platformNotes:
-      'Linux x64 build. Launch with `./start.sh`. Requires Node.js 18+ on PATH.',
-  },
-  {
-    id: 'macos-x64',
-    os: 'darwin',
-    cpu: 'x64',
-    label: 'macOS (Intel)',
-    launcher: 'start.sh',
-    launcherBody:
-      '#!/usr/bin/env bash\n' +
-      'set -euo pipefail\n' +
-      'cd "$(dirname "$0")"\n' +
-      'if [ ! -d node_modules ]; then\n' +
-      '  echo "Installing production dependencies..."\n' +
-      '  npm install --omit=dev\n' +
-      'fi\n' +
-      'exec npm run start\n',
-    platformNotes:
-      'macOS Intel build. Launch with `./start.sh`. Requires Node.js 18+ on PATH.',
-  },
-  {
-    id: 'macos-arm64',
-    os: 'darwin',
-    cpu: 'arm64',
-    label: 'macOS (Apple Silicon)',
-    launcher: 'start.sh',
-    launcherBody:
-      '#!/usr/bin/env bash\n' +
-      'set -euo pipefail\n' +
-      'cd "$(dirname "$0")"\n' +
-      'if [ ! -d node_modules ]; then\n' +
-      '  echo "Installing production dependencies..."\n' +
-      '  npm install --omit=dev\n' +
-      'fi\n' +
-      'exec npm run start\n',
-    platformNotes:
-      'macOS Apple Silicon build. Launch with `./start.sh`. Requires Node.js 18+ on PATH.',
-  },
-]
+// `launcher` / `launcherBody` are derived from `build-helpers.mjs` so
+// the four near-identical launcher templates only live in one place.
+const PLATFORM_META = {
+  'win-x64': { os: 'win32', cpu: 'x64', label: 'Windows (x64)', platformNotes: 'Windows x64 build. Launch with `start.cmd`. Requires Node.js 18+ on PATH.' },
+  'linux-x64': { os: 'linux', cpu: 'x64', label: 'Linux (x64)', platformNotes: 'Linux x64 build. Launch with `./start.sh`. Requires Node.js 18+ on PATH.' },
+  'macos-x64': { os: 'darwin', cpu: 'x64', label: 'macOS (Intel)', platformNotes: 'macOS Intel build. Launch with `./start.sh`. Requires Node.js 18+ on PATH.' },
+  'macos-arm64': { os: 'darwin', cpu: 'arm64', label: 'macOS (Apple Silicon)', platformNotes: 'macOS Apple Silicon build. Launch with `./start.sh`. Requires Node.js 18+ on PATH.' },
+}
+
+const PLATFORMS = PLATFORM_IDS.map((id) => ({
+  id,
+  ...PLATFORM_META[id],
+  launcher: buildLauncherFilename(id),
+  launcherBody: buildLauncherBody(id),
+}))
 
 const SOURCE_ENTRIES = [
   'dist',
@@ -203,7 +150,7 @@ async function writeLauncher(platform, stagingDir) {
   const path = join(stagingDir, platform.launcher)
   await writeFile(path, platform.launcherBody, 'utf8')
 
-  if (platform.launcher.endsWith('.sh')) {
+  if (!isWindowsPlatform(platform.id)) {
     chmodSync(path, 0o755)
   }
 }
@@ -224,7 +171,7 @@ async function buildZip(stagingDir, archivePath) {
 }
 
 function archiveNameFor(platform) {
-  return `npm-service-manager-${platform.id}.zip`
+  return `${archiveBaseName(platform.id)}.zip`
 }
 
 async function buildPlatform(platform, manifest, summary) {

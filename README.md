@@ -184,6 +184,7 @@ npm test
 
 - [`docs/PROJECT.md`](docs/PROJECT.md)：从灵感 → 需求 → 设计 → 实现 → 部署的完整记录
 - [`docs/CI.md`](docs/CI.md)：CI/CD（GitHub Actions + Gitee Go）操作手册
+- [`docs/DEPLOY.md`](docs/DEPLOY.md)：从源码到终端用户的端到端部署清单
 - `docs/superpowers/`：阶段性设计与计划
   - `specs/2026-07-09-npm-registry-search-install-design.md`
   - `plans/2026-07-09-npm-registry-search-install.md`
