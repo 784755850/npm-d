@@ -95,7 +95,9 @@ SEA 产物只能运行在与构建时相同的 OS/arch，所以跨平台发布�
 
 仓库自带 GitHub Actions 与 Gitee Actions 配置：
 
-- `.github/workflows/release.yml`：4 个 runner（windows-latest / ubuntu-latest / macos-latest × x64 + macos arm64）跑 `npm test` + `npm run package:exe` + `npm run package`，产物自动上传到 GitHub Release。
+- `.github/workflows/release.yml`：4 个 runner（windows-latest / ubuntu-latest / macos-latest × x64 + macos arm64）跑 `npm test` + `npm run package:exe` + `npm run package`，产物自动上传到 GitHub Release（含 `checksums.txt` SHA-256 文件，自动生成 release notes）。
+- `.github/workflows/ci.yml`：每次 push 到 `main` / `develop` 或打开 PR 时跑 Node 20/22 双版本测试、类型检查、`npm run build`，并校验 `.github/workflows/*.yml` 自身 YAML 合法性。
+- `.github/dependabot.yml`：周级别自动升级 npm 依赖、月级别升级 GitHub Actions 版本。
 - `.gitee/workflows/release.yml`：ubuntu + macos 两个 runner（gitee 的官方 runner 当前没有 Windows），跑相同流程，产物作为 artifact 下载。
 
 触发方式：
