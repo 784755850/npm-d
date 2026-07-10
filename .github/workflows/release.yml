@@ -7,14 +7,18 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag name (e.g. v1.2.3) to publish under'
+        description: 'Tag name (e.g. v1.2.3) to publish under. Defaults to GITHUB_REF.'
         required: false
 
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  release:
+  build:
     name: Build (${{ matrix.label }})
     runs-on: ${{ matrix.os }}
     strategy:
@@ -23,16 +27,12 @@ jobs:
         include:
           - os: windows-latest
             label: win-x64
-            exe_target: latest-win-x64
           - os: ubuntu-latest
             label: linux-x64
-            exe_target: latest-linux-x64
           - os: macos-latest
             label: macos-x64
-            exe_target: latest-macos-x64
           - os: macos-latest
             label: macos-arm64
-            exe_target: latest-macos-arm64
             arch: arm64
     steps:
       - name: Checkout
@@ -42,7 +42,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
+          cache: npm
 
       - name: Install dependencies
         run: npm ci
@@ -56,11 +56,19 @@ jobs:
       - name: Build dist
         run: npm run build
 
-      - name: Build platform EXE
+      - name: Build platform EXE (SEA)
         run: npm run package:exe
 
       - name: Package zip
         run: npm run package
+
+      - name: Verify artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s release/npm-service-manager-${{ matrix.label }}.exe
+          test -s release/npm-service-manager-${{ matrix.label }}.zip
+          echo "Artifacts OK for ${{ matrix.label }}"
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
@@ -70,17 +78,15 @@ jobs:
             release/npm-service-manager-${{ matrix.label }}.exe
             release/npm-service-manager-${{ matrix.label }}.zip
           if-no-files-found: error
+          retention-days: 14
 
   publish:
     name: Publish release
-    needs: release
-    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    needs: [build]
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
-      - name: Download artifacts
-        uses: actions/download-artifact@v4
-        with:
-          path: artifacts
+      - uses: actions/checkout@v4
 
       - name: Resolve release tag
         id: tag
@@ -90,12 +96,49 @@ jobs:
           else
             echo "tag=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
           fi
+          echo "Resolved tag=${{ steps.tag.outputs.tag }}"
+
+      - name: Validate tag matches package.json
+        shell: bash
+        run: |
+          set -euo pipefail
+          pkg_version=$(node -p "require('./package.json').version")
+          tag_version=${TAG#v}
+          if [ "$pkg_version" != "$tag_version" ]; then
+            echo "package.json version ($pkg_version) does not match tag (${tag_version})"
+            exit 1
+          fi
+          echo "Version aligned: $pkg_version"
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: List artifacts
+        run: find artifacts -type f | sort
+
+      - name: Generate checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd artifacts
+          for f in $(find . -type f | sort); do
+            sha256sum "$f" | tee -a ../checksums.txt
+          done
+          echo "----"
+          cat ../checksums.txt
 
       - name: Create release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.tag.outputs.tag }}
+          name: npm-service-manager ${{ steps.tag.outputs.tag }}
           generate_release_notes: true
+          fail_on_unmatched_files: true
           files: |
             artifacts/**/*.zip
             artifacts/**/*.exe
+            checksums.txt
